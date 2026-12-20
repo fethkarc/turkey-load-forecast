@@ -50,9 +50,7 @@ def _resume_from(existing: pd.DataFrame | None, lookback_days: int = 0) -> date:
 
 
 def _merge(existing: pd.DataFrame | None, new: pd.DataFrame) -> pd.DataFrame:
-    if existing is None:
-        return new.sort_index()
-    combined = pd.concat([existing, new])
+    combined = new if existing is None else pd.concat([existing, new])
     # Aynı saat iki kez geldiyse yenisi kazanır.
     return combined[~combined.index.duplicated(keep="last")].sort_index()
 

@@ -65,6 +65,29 @@ class EpiasClient:
         self._ticket_at = time.monotonic()
         return self._ticket
 
+    def _post_with_retry(self, url: str, body: dict, attempts: int = 6) -> requests.Response:
+        """İstek sınırına (429) ya da geçici sunucu hatasına takılınca bekleyip yeniden dener.
+
+        Neden: EPİAŞ kısa sürede çok istek gelince 429 "Too Many Requests"
+        döndürüyor. Bekleme süresi her denemede ikiye katlanır (5, 10, 20 sn...);
+        buna "üstel geri çekilme" (exponential backoff) denir.
+        """
+        for attempt in range(attempts):
+            resp = self.session.post(
+                url,
+                json=body,
+                headers={"TGT": self._get_ticket(), "Accept": "application/json"},
+                timeout=60,
+            )
+            if resp.status_code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                resp.raise_for_status()
+                return resp
+            retry_after = resp.headers.get("Retry-After", "")
+            wait = int(retry_after) if retry_after.isdigit() else 5 * 2**attempt
+            print(f"  sunucu {resp.status_code} döndü, {wait} sn bekleniyor...")
+            time.sleep(wait)
+        raise AssertionError("ulaşılamaz")
+
     def fetch(self, series: str, start: date, end: date) -> pd.Series:
         """[start, end] günleri için saatlik seri. Aralık aylara bölünüp çekilir."""
         path, fields = SERIES[series]
@@ -74,20 +97,17 @@ class EpiasClient:
                 "startDate": f"{chunk_start.isoformat()}T00:00:00+03:00",
                 "endDate": f"{chunk_end.isoformat()}T23:00:00+03:00",
             }
-            resp = self.session.post(
-                f"{BASE_URL}/{path}",
-                json=body,
-                headers={"TGT": self._get_ticket(), "Accept": "application/json"},
-                timeout=60,
-            )
-            resp.raise_for_status()
+            resp = self._post_with_retry(f"{BASE_URL}/{path}", body)
             parts.append(parse_items(resp.json().get("items", []), fields, series))
             print(f"  {series}: {chunk_start:%Y-%m} alındı ({len(parts[-1])} saat)")
-            time.sleep(0.3)  # sunucuya nazik davran
+            time.sleep(1.0)  # sunucuya nazik davran: istek sınırı var
         parts = [p for p in parts if not p.empty]
         if not parts:
             return pd.Series(dtype=float, name=series)
-        return pd.concat(parts).sort_index()
+        # Resmi tahmin her ayın sonunda ertesi günü de verdiği için parçalar
+        # üst üste biner. Aynı saat iki kez gelirse sonraki parçanınki kalır.
+        combined = pd.concat(parts)
+        return combined[~combined.index.duplicated(keep="last")].sort_index()
 
 
 def parse_items(items: list[dict], fields: list[str], name: str) -> pd.Series:

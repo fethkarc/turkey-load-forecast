@@ -35,6 +35,19 @@ def test_parse_items_full_timestamp():
     assert str(s.index.tz) == "Europe/Istanbul"
 
 
+def test_merge_drops_duplicate_hours_even_on_first_run():
+    import pandas as pd
+    from load_forecast.update import _merge
+
+    idx = pd.to_datetime(["2024-01-01 00:00", "2024-01-01 01:00", "2024-01-01 01:00"]).tz_localize(
+        "Europe/Istanbul"
+    )
+    new = pd.DataFrame({"x": [1.0, 2.0, 3.0]}, index=idx)
+    merged = _merge(None, new)
+    assert merged.index.is_unique
+    assert merged["x"].tolist() == [1.0, 3.0]  # sonraki gelen kazanır
+
+
 def test_parse_items_date_and_separate_hour():
     items = [
         {"date": "2024-01-01T00:00:00+03:00", "time": "00:00", "lep": 31000},
