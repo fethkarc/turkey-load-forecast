@@ -55,6 +55,42 @@ def test_heating_cooling_degrees():
     assert (f["heating_deg"] == 0.0).all()
 
 
+def test_bridge_rule():
+    from load_forecast.features import day_calendar
+    from load_forecast.holidays_tr import holiday_table
+
+    cal = day_calendar(holiday_table(2024, 2025), pd.Timestamp("2024-01-01"), pd.Timestamp("2025-12-31"))
+    # 2024: arife Salı 9 Nisan, bayram Çar–Cuma -> Pazartesi 8 Nisan hafta sonu ile arife arasında sıkışmış
+    assert cal.loc["2024-04-08", "is_bridge"] == 1
+    # 2025: bayram Paz–Salı, ardından Çar–Cuma 3 iş günü -> kurala göre köprü değil
+    assert cal.loc["2025-04-02", "is_bridge"] == 0
+    # Sıradan bir iş günü
+    assert cal.loc["2024-03-13", "is_bridge"] == 0
+    # Bayrama uzaklık: 9 Nisan arife, 8 Nisan'dan 1 gün uzakta
+    assert cal.loc["2024-04-08", "days_to_religious"] == 1
+    assert cal.loc["2024-04-15", "days_since_religious"] == 3  # son bayram günü 12 Nisan
+
+
+def test_level_uses_only_days_up_to_d_minus_1():
+    hourly = _synthetic_hourly()
+    f = build_features(hourly)
+    t = pd.Timestamp("2024-03-25 05:00", tz=TZ)  # D+1 = 25 Mart -> pencere 11–23 Mart
+    window = hourly.loc["2024-03-10":"2024-03-23", "consumption"]
+    daily = window.groupby(window.index.date).mean()
+    assert np.isclose(f.loc[t, "level"], daily.mean())
+
+
+def test_gbm_fits_and_predicts():
+    from load_forecast.gbm import GBMForecaster
+
+    f = build_features(_synthetic_hourly(days=60))
+    train, test = f.loc[:"2024-04-15"], f.loc["2024-04-16":]
+    model = GBMForecaster("ratio", n_estimators=20).fit(train)
+    pred = model.predict(test)
+    assert pred.notna().all()
+    assert ((pred - test["y"]).abs() / test["y"]).mean() < 0.2
+
+
 def test_split_is_chronological_and_disjoint():
     idx = pd.date_range("2024-12-30", "2025-01-02", freq="h", tz=TZ)
     df = pd.DataFrame({"y": 1.0}, index=idx)

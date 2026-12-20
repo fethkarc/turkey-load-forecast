@@ -3,22 +3,31 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (3. hafta: basit modeller tamam). README proje
-> ilerledikçe model sonuçları ve panel bağlantısıyla tamamlanacak.
+> Proje geliştirme aşamasında (4. hafta: LightGBM tamam). README proje
+> ilerledikçe panel bağlantısıyla tamamlanacak.
 
 ## Şu ana kadarki sonuçlar
 
 Test dönemi 01.01.2025 – bugün; tahmin her gün 10:00'da ertesi gün için, yalnızca o anda
 bilinen verilerle (gerçekleşen sıcaklık değil, bir gün önceki hava tahmini) yapılıyor.
+Model test dönemine dokunmadan, 2024'ün ikinci yarısıyla ayarlandı.
 
 | Model | MAPE | Normal günler | Bayram/arife |
 |---|---|---|---|
 | Naif (geçen haftanın aynı saati) | %5,23 | %4,37 | %22,63 |
-| Doğrusal: takvim + sıcaklık | %8,19 | %8,08 | %10,52 |
-| Doğrusal: + gecikmeli tüketim | %3,78 | %3,54 | %8,70 |
-| **EPİAŞ resmi tahmini** | **%2,76** | **%2,66** | **%4,81** |
+| Doğrusal: takvim + sıcaklık | %8,19 | %8,08 | %10,48 |
+| Doğrusal: + gecikmeli tüketim | %3,68 | %3,43 | %8,60 |
+| LightGBM (ham hedef) | %2,85 | %2,76 | %4,57 |
+| **LightGBM (oran hedefi)** | **%2,31** | **%2,22** | **%4,22** |
+| EPİAŞ resmi tahmini | %2,76 | %2,66 | %4,81 |
 
-Ayrıntılar: [`notebooks/02_basit_modeller.ipynb`](notebooks/02_basit_modeller.ipynb)
+LightGBM'e mutlak tüketim yerine "son 14 günün seviyesine oranı" tahmin ettirmek, artan
+tüketim eğilimindeki ağaç modeli sorununu çözüyor ve hatayı %2,85'ten %2,31'e indiriyor.
+Model 24 test ayının 19'unda EPİAŞ'ın yayımladığı tahminden düşük hatalı; ancak 2024 sonundan
+beri hiç yeniden eğitilmediği için son aylarda EPİAŞ önde.
+
+Ayrıntılar: [`02_basit_modeller.ipynb`](notebooks/02_basit_modeller.ipynb),
+[`03_lightgbm.ipynb`](notebooks/03_lightgbm.ipynb)
 
 ## Keşif analizinden öne çıkanlar
 

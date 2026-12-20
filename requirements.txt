@@ -14,7 +14,10 @@ nbconvert            # notebook'u komut satırından çalıştırıp çıktılar
 # 3. hafta: basit modeller
 scikit-learn>=1.4
 
+# 4. hafta: ana model
+lightgbm>=4.3
+
 # Testler
 pytest>=8
 
-# Sonraki haftalarda eklenecek: lightgbm, torch, streamlit
+# Sonraki haftalarda eklenecek: torch, streamlit
