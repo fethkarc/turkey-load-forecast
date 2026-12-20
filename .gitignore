@@ -1,0 +1,23 @@
+# Gizli bilgiler: EPİAŞ kullanıcı adı ve şifresi burada durur, asla GitHub'a gitmez
+.env
+
+# Veri dosyaları: script ile her an yeniden üretilebilir, repoya koymuyoruz
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,18 @@
+# Neden pyproject: "pip install -e ." ile src/load_forecast paketi her yerden
+# (notebook'lar, testler, GitHub Actions) "import load_forecast" diye
+# çağrılabilir. sys.path ile oynamaya gerek kalmaz.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "load-forecast"
+version = "0.1.0"
+description = "Türkiye saatlik elektrik tüketimi için gün öncesi tahmin"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
