@@ -48,6 +48,17 @@ def test_merge_drops_duplicate_hours_even_on_first_run():
     assert merged["x"].tolist() == [1.0, 3.0]  # sonraki gelen kazanır
 
 
+def test_holiday_table_knows_moving_religious_holidays():
+    import pandas as pd
+    from load_forecast.holidays_tr import holiday_table
+
+    t = holiday_table(2024, 2024)
+    # 2024 Ramazan Bayramı: arife 9 Nisan (yarım gün), bayram 10–12 Nisan
+    assert t.loc[pd.Timestamp("2024-04-09"), "kind"] == "half_day"
+    assert all(t.loc[pd.Timestamp(f"2024-04-{d}"), "religious"] for d in (10, 11, 12))
+    assert not t.loc[pd.Timestamp("2024-10-29"), "religious"]  # Cumhuriyet Bayramı milli
+
+
 def test_parse_items_date_and_separate_hour():
     items = [
         {"date": "2024-01-01T00:00:00+03:00", "time": "00:00", "lep": 31000},

@@ -3,8 +3,21 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (1. hafta: veri altyapısı). README proje ilerledikçe
-> sonuçlar, grafikler ve panel bağlantısıyla tamamlanacak.
+> Proje geliştirme aşamasında (2. hafta: keşif analizi tamam). README proje
+> ilerledikçe model sonuçları ve panel bağlantısıyla tamamlanacak.
+
+## Keşif analizinden öne çıkanlar
+
+Ayrıntılar: [`notebooks/01_kesif_analizi.ipynb`](notebooks/01_kesif_analizi.ipynb)
+
+![Sıcaklık ve tüketim](reports/figures/05_sicaklik_u.png)
+
+- **Asimetrik U:** Tüketim 14–20 °C'de en düşük. Sıcakta dik artıyor (klima elektrikle),
+  soğukta yavaş (ısınma ağırlıklı doğalgazla).
+- **Bayramlar:** Dini bayramlarda tüketim ~%29 düşüyor; "geçen haftanın aynı saati"
+  tahmini bayramlarda %22,7 hata yapıyor.
+- **Çıta:** Naif tahmin ~%5 MAPE, EPİAŞ'ın resmi tahmini ~%2,9 MAPE.
+- **Veri kalitesi:** EPİAŞ resmi tahmininde bir boş, bir bozuk gün bulundu ve karşılaştırmadan çıkarıldı.
 
 ## Veri
 

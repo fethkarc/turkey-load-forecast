@@ -5,7 +5,13 @@ requests>=2.31
 python-dotenv>=1.0   # .env dosyasından şifreleri okur
 tzdata               # Windows'ta saat dilimi veritabanı yok; bu paket sağlıyor
 
+# 2. hafta: keşif analizi
+matplotlib>=3.8
+holidays>=0.60       # Türkiye resmi ve dini bayramları (Ramazan/Kurban her yıl kayar)
+jupyter              # notebook'ları açmak için
+nbconvert            # notebook'u komut satırından çalıştırıp çıktılarıyla kaydetmek için
+
 # Testler
 pytest>=8
 
-# Sonraki haftalarda eklenecek: matplotlib, jupyter, scikit-learn, lightgbm, torch, streamlit
+# Sonraki haftalarda eklenecek: scikit-learn, lightgbm, torch, streamlit

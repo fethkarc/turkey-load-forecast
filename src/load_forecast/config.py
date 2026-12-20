@@ -20,6 +20,14 @@ TZ_NAME = "Europe/Istanbul"
 TZ = ZoneInfo(TZ_NAME)
 START_DATE = date(2021, 1, 1)
 
+REPORTS_DIR = ROOT / "reports"
+FIGURES_DIR = REPORTS_DIR / "figures"
+
+# EPİAŞ resmi tahmininin bozuk olduğu günler (keşif analizinde bulundu).
+# 2025-04-07: tahmin bütün gün ~56.000 MWh'de sabit, gerçek tüketimle ilgisiz.
+# Resmi tahminle kıyaslarken bu günler dışarıda bırakılır.
+BAD_EPIAS_FORECAST_DAYS = ["2025-04-07"]
+
 # Tüketimin büyük kısmı bu üç şehirde. Ülke geneli için tek bir sıcaklık
 # yok; üç büyükşehrin sıcaklığı iyi bir vekil.
 CITIES = {
