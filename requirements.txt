@@ -11,7 +11,10 @@ holidays>=0.60       # Türkiye resmi ve dini bayramları (Ramazan/Kurban her y�
 jupyter              # notebook'ları açmak için
 nbconvert            # notebook'u komut satırından çalıştırıp çıktılarıyla kaydetmek için
 
+# 3. hafta: basit modeller
+scikit-learn>=1.4
+
 # Testler
 pytest>=8
 
-# Sonraki haftalarda eklenecek: scikit-learn, lightgbm, torch, streamlit
+# Sonraki haftalarda eklenecek: lightgbm, torch, streamlit

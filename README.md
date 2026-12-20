@@ -3,8 +3,22 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (2. hafta: keşif analizi tamam). README proje
+> Proje geliştirme aşamasında (3. hafta: basit modeller tamam). README proje
 > ilerledikçe model sonuçları ve panel bağlantısıyla tamamlanacak.
+
+## Şu ana kadarki sonuçlar
+
+Test dönemi 01.01.2025 – bugün; tahmin her gün 10:00'da ertesi gün için, yalnızca o anda
+bilinen verilerle (gerçekleşen sıcaklık değil, bir gün önceki hava tahmini) yapılıyor.
+
+| Model | MAPE | Normal günler | Bayram/arife |
+|---|---|---|---|
+| Naif (geçen haftanın aynı saati) | %5,23 | %4,37 | %22,63 |
+| Doğrusal: takvim + sıcaklık | %8,19 | %8,08 | %10,52 |
+| Doğrusal: + gecikmeli tüketim | %3,78 | %3,54 | %8,70 |
+| **EPİAŞ resmi tahmini** | **%2,76** | **%2,66** | **%4,81** |
+
+Ayrıntılar: [`notebooks/02_basit_modeller.ipynb`](notebooks/02_basit_modeller.ipynb)
 
 ## Keşif analizinden öne çıkanlar
 

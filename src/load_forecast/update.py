@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 
 from .config import PROCESSED_DIR, RAW_DIR, ROOT, START_DATE, TZ
 from .epias import EpiasClient
-from .weather import fetch_temperatures
+from .weather import fetch_temperature_forecasts, fetch_temperatures
 
 
 def _load(name: str) -> pd.DataFrame | None:
@@ -57,9 +57,18 @@ def _merge(existing: pd.DataFrame | None, new: pd.DataFrame) -> pd.DataFrame:
 
 def update_weather(today: date) -> None:
     existing = _load("weather")
-    start = _resume_from(existing, lookback_days=7)
-    print(f"Hava durumu: {start} -> {today}")
-    _save("weather", _merge(existing, fetch_temperatures(start, today)))
+    # Arşiv "bugün"ü UTC'ye göre sayar; Türkiye'de gece 00:00–03:00 arası
+    # bugünün tarihini reddeder. Dün dahil çekmek her saatte güvenli.
+    end = today - timedelta(days=1)
+    start = min(_resume_from(existing, lookback_days=7), end)
+    print(f"Hava durumu: {start} -> {end}")
+    _save("weather", _merge(existing, fetch_temperatures(start, end)))
+
+    # Bir gün önce yapılmış sıcaklık tahminleri; yarını da kapsar.
+    existing = _load("weather_forecast")
+    start = _resume_from(existing, lookback_days=2)
+    print(f"Hava tahmini: {start} -> {today + timedelta(days=1)}")
+    _save("weather_forecast", _merge(existing, fetch_temperature_forecasts(start, today + timedelta(days=1))))
 
 
 def update_epias(today: date) -> None:
@@ -76,7 +85,7 @@ def update_epias(today: date) -> None:
 
 def build_processed() -> pd.DataFrame:
     """Ham dosyaları saat saat tek tabloda birleştirir."""
-    frames = [df for name in ("consumption", "epias_forecast", "weather")
+    frames = [df for name in ("consumption", "epias_forecast", "weather", "weather_forecast")
               if (df := _load(name)) is not None]
     if not frames:
         raise RuntimeError("Hiç ham veri yok; önce güncellemeyi çalıştırın.")
