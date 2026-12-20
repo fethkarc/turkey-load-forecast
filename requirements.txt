@@ -17,7 +17,12 @@ scikit-learn>=1.4
 # 4. hafta: ana model
 lightgbm>=4.3
 
+# 5. hafta: sinir ağı denemesi
+# Yalnızca işlemci (CPU) sürümü yeterli ve çok daha küçük:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+
 # Testler
 pytest>=8
 
-# Sonraki haftalarda eklenecek: torch, streamlit
+# Sonraki haftalarda eklenecek: streamlit

@@ -91,6 +91,21 @@ def test_gbm_fits_and_predicts():
     assert ((pred - test["y"]).abs() / test["y"]).mean() < 0.2
 
 
+def test_mlp_fits_predicts_and_scales_only_on_train():
+    from load_forecast.nn import NUMERIC, MLPForecaster
+
+    f = build_features(_synthetic_hourly(days=60))
+    train, test = f.loc[:"2024-04-15"], f.loc["2024-04-16":]
+    model = MLPForecaster(hidden=(16,), max_epochs=5, seeds=(0,)).fit(train, epochs=[5])
+    # Standartlaştırma istatistikleri yalnızca eğitimden gelmeli (testten sızıntı yok).
+    clean = train.dropna(subset=["y", "level", "temp_fc"])
+    assert np.allclose(model.mean_, clean[NUMERIC].mean().to_numpy())
+    pred = model.predict(test)
+    ok = test["lag_336_ratio"].notna()
+    assert pred[ok].notna().all()
+    assert ((pred[ok] - test.loc[ok, "y"]).abs() / test.loc[ok, "y"]).mean() < 0.3
+
+
 def test_split_is_chronological_and_disjoint():
     idx = pd.date_range("2024-12-30", "2025-01-02", freq="h", tz=TZ)
     df = pd.DataFrame({"y": 1.0}, index=idx)

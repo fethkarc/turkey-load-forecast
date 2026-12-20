@@ -3,7 +3,7 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (4. hafta: LightGBM tamam). README proje
+> Proje geliştirme aşamasında (5. hafta: sinir ağı denemesi tamam). README proje
 > ilerledikçe panel bağlantısıyla tamamlanacak.
 
 ## Şu ana kadarki sonuçlar
@@ -18,7 +18,9 @@ Model test dönemine dokunmadan, 2024'ün ikinci yarısıyla ayarlandı.
 | Doğrusal: takvim + sıcaklık | %8,19 | %8,08 | %10,48 |
 | Doğrusal: + gecikmeli tüketim | %3,68 | %3,43 | %8,60 |
 | LightGBM (ham hedef) | %2,85 | %2,76 | %4,57 |
-| **LightGBM (oran hedefi)** | **%2,31** | **%2,22** | **%4,22** |
+| LightGBM (oran hedefi) | %2,31 | %2,22 | %4,22 |
+| MLP sinir ağı (3 tohum ortalaması) | %2,25 | %2,16 | %3,96 |
+| **LightGBM + MLP ortalaması** | **%2,21** | **%2,13** | **%3,82** |
 | EPİAŞ resmi tahmini | %2,76 | %2,66 | %4,81 |
 
 LightGBM'e mutlak tüketim yerine "son 14 günün seviyesine oranı" tahmin ettirmek, artan
@@ -26,8 +28,13 @@ tüketim eğilimindeki ağaç modeli sorununu çözüyor ve hatayı %2,85'ten %2
 Model 24 test ayının 19'unda EPİAŞ'ın yayımladığı tahminden düşük hatalı; ancak 2024 sonundan
 beri hiç yeniden eğitilmediği için son aylarda EPİAŞ önde.
 
+Aynı özelliklerle eğitilen küçük bir sinir ağı (PyTorch MLP) LightGBM'le başa baş; tek tek
+tohumlar arasındaki fark (%2,24–2,34) iki model arasındaki farktan büyük. İki modelin ortalaması
+en düşük hatayı veriyor.
+
 Ayrıntılar: [`02_basit_modeller.ipynb`](notebooks/02_basit_modeller.ipynb),
-[`03_lightgbm.ipynb`](notebooks/03_lightgbm.ipynb)
+[`03_lightgbm.ipynb`](notebooks/03_lightgbm.ipynb),
+[`04_sinir_agi.ipynb`](notebooks/04_sinir_agi.ipynb)
 
 ## Keşif analizinden öne çıkanlar
 
