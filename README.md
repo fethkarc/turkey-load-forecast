@@ -3,7 +3,8 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (7. hafta: panel ve günlük güncelleme).
+**Canlı panel: https://turkey-load-forecast-fmutullgzhozar2kp2f3v7.streamlit.app/**
+Her sabah 10:00'da ertesi günün tahmini ve EPİAŞ planıyla karşılaştırma; kendiliğinden güncellenir.
 
 ## Sonuçlar
 
