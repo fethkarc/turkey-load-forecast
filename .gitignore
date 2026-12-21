@@ -6,6 +6,8 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+# Canlı tahminler: GitHub'da `data` dalında saklanıyor (bkz. .github/workflows/daily.yml)
+data/live/
 
 # Python
 __pycache__/

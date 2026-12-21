@@ -116,6 +116,43 @@ def test_backtest_train_cutoff_respects_issue_time():
     assert [s.month for s in starts] == [1, 2, 3, 4]
 
 
+def test_live_forecast_trains_only_on_known_hours_and_keeps_first():
+    from load_forecast import forecast as F
+
+    f = build_features(_synthetic_hourly(days=60))
+    issue = pd.Timestamp("2024-04-20 10:00", tz=TZ)
+    hours = F.target_hours(issue)
+    assert hours[0] == pd.Timestamp("2024-04-21 00:00", tz=TZ) and len(hours) == 24
+
+    # Tahmin anından sonraki tüketim değişse bile tahmin aynı kalmalı.
+    F.GBM_TREES, old = 20, F.GBM_TREES
+    try:
+        p1 = F.make_forecast(f, issue)
+        f2 = f.copy()
+        f2.loc[issue:, "y"] = 0.0
+        p2 = F.make_forecast(f2, issue)
+    finally:
+        F.GBM_TREES = old
+    pd.testing.assert_series_equal(p1, p2)
+    assert p1.notna().all()
+
+    # İkinci tahmin ilkinin üstüne yazmaz.
+    first = F.append_forecast(None, p1, issue, "live")
+    second = F.append_forecast(first, p1 * 2, issue + pd.Timedelta(hours=5), "live")
+    pd.testing.assert_frame_equal(first, second)
+
+
+def test_live_forecast_refuses_missing_inputs():
+    import pytest
+    from load_forecast import forecast as F
+
+    f = build_features(_synthetic_hourly(days=60))
+    issue = pd.Timestamp("2024-04-20 10:00", tz=TZ)
+    f.loc["2024-04-21 05:00", "temp_fc"] = np.nan
+    with pytest.raises(RuntimeError, match="eksik girdi"):
+        F.make_forecast(f, issue)
+
+
 def test_split_is_chronological_and_disjoint():
     idx = pd.date_range("2024-12-30", "2025-01-02", freq="h", tz=TZ)
     df = pd.DataFrame({"y": 1.0}, index=idx)

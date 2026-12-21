@@ -20,7 +20,7 @@ modeli, ay başından 2 gün öncesine kadarki satırlarla eğitilir.
 Ayarlar (ağaç sayısı, ağ boyutu, tur sayısı) 4. ve 5. haftada doğrulama
 döneminde seçilen değerlerde SABİT tutulur; her ay yeniden ayar aranmaz.
 
-Çalıştırma (~20 dakika, sonuç data/processed/backtest.parquet):
+Çalıştırma (~45 dakika, sonuç data/processed/backtest.parquet):
     python -m load_forecast.backtest
 """
 import time
@@ -32,7 +32,6 @@ from .config import PROCESSED_DIR
 from .evaluate import TEST_START, epias_benchmark
 from .features import build_features
 from .gbm import FEATURES_V2, GBMForecaster
-from .nn import MLPForecaster
 
 # 4. ve 5. haftada doğrulama döneminde seçilen ayarlar.
 GBM_PARAMS = {"objective": "l2", "num_leaves": 63}
@@ -83,6 +82,7 @@ def run_backtest(features: pd.DataFrame, use_mlp: bool = True, verbose: bool = T
         out["lgbm"] = GBMForecaster("ratio", GBM_PARAMS, n_estimators=GBM_TREES,
                                     features=FEATURES_V2).fit(train).predict(month)
         if use_mlp:
+            from .nn import MLPForecaster  # torch yalnızca burada gerekir; panel ve günlük tahmin torch'suz çalışır
             out["mlp"] = MLPForecaster(**MLP_CONFIG).fit(train, epochs=MLP_EPOCHS).predict(month)
             out["ensemble_v1"] = (out["lgbm_v1"] + out["mlp"]) / 2
             out["ensemble"] = (out["lgbm"] + out["mlp"]) / 2

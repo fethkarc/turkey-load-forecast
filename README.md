@@ -3,8 +3,7 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (6. hafta: değerlendirme tamam). README proje
-> ilerledikçe panel bağlantısıyla tamamlanacak.
+> Proje geliştirme aşamasında (7. hafta: panel ve günlük güncelleme).
 
 ## Sonuçlar
 
@@ -76,7 +75,7 @@ Ayrıntılar: [`notebooks/01_kesif_analizi.ipynb`](notebooks/01_kesif_analizi.ip
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # yalnızca panel/tahmin için: requirements.txt
 pip install -e .
 ```
 
@@ -100,6 +99,19 @@ python -m load_forecast.backtest   # her ay yeniden eğitim, ~45 dk -> data/proc
 ```
 
 `05_degerlendirme.ipynb` bu dosyayı okur.
+
+## Günlük tahmin ve panel
+
+```bash
+python -m load_forecast.update     # veriyi güncelle
+python -m load_forecast.forecast   # modeli eğit, yarının 24 saatini tahmin et -> data/live/forecasts.parquet
+streamlit run streamlit_app.py     # paneli aç
+```
+
+GitHub Actions ([`daily.yml`](.github/workflows/daily.yml)) her gün 10:00 ve 18:00'de (Türkiye saati)
+ilk iki komutu çalıştırır ve sonucu repodaki `data` dalına yazar; panel oradan okur. Her gün
+için yapılan **ilk tahmin saklanır ve sonradan değiştirilmez**, `issued_at` sütunu tahminin
+yapıldığı anı kaydeder.
 
 ## Testler
 

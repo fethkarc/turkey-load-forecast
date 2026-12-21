@@ -1,0 +1,13 @@
+# Geliştirme: notebook'lar, sinir ağı denemesi, testler.
+-r requirements.txt
+
+matplotlib>=3.8
+jupyter              # notebook'ları açmak için
+nbconvert            # notebook'u komut satırından çalıştırıp çıktılarıyla kaydetmek için
+
+# 5. hafta: sinir ağı denemesi (panelde kullanılmıyor).
+# Yalnızca işlemci (CPU) sürümü yeterli ve çok daha küçük:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+
+pytest>=8

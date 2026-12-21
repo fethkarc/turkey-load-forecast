@@ -1,0 +1,77 @@
+# 7. hafta: her gün kendiliğinden çalışan güncelleme.
+#
+# 10:00 (Türkiye): veriyi güncelle, yarını tahmin et.
+# 18:00 (Türkiye): gün içi tüketimi ve EPİAŞ planını yenile. Sabahki çalışma
+#                  başarısız olduysa tahmini telafi eder (issued_at gerçek saati kaydeder).
+#
+# Veri `data` dalında duruyor; her çalışma o dalı tek commit'le baştan yazar
+# (main'in geçmişi her gün büyümesin diye). Panel oradan okur.
+#
+# Gerekenler (repo Settings > Secrets and variables > Actions):
+#   EPIAS_USERNAME, EPIAS_PASSWORD
+name: Günlük tahmin
+
+on:
+  schedule:
+    - cron: "0 7 * * *"    # 10:00 Türkiye (UTC+3)
+    - cron: "0 15 * * *"   # 18:00 Türkiye
+  workflow_dispatch:       # Actions sekmesinden elle çalıştırmak için
+
+permissions:
+  contents: write          # data dalına yazabilmek için
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mevcut veriyi data dalından al
+        run: |
+          if git fetch --depth=1 origin data; then
+            git checkout FETCH_HEAD -- data/
+          else
+            echo "data dalı yok; güncelleme 2021'den itibaren her şeyi indirecek"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Paketleri kur
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Veriyi güncelle
+        env:
+          EPIAS_USERNAME: ${{ secrets.EPIAS_USERNAME }}
+          EPIAS_PASSWORD: ${{ secrets.EPIAS_PASSWORD }}
+        run: python -m load_forecast.update
+
+      - name: Yarını tahmin et
+        run: python -m load_forecast.forecast
+
+      - name: data dalına yaz
+        run: |
+          mkdir -p out
+          cp --parents data/raw/*.parquet data/processed/hourly.parquet data/live/forecasts.parquet out/
+          cat > out/README.md <<'EOF'
+          Bu dal GitHub Actions tarafından her gün baştan yazılır (bkz. main dalında
+          .github/workflows/daily.yml). Kod için main dalına bakın.
+          EOF
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Veri: $(TZ=Europe/Istanbul date '+%Y-%m-%d %H:%M')"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

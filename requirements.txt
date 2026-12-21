@@ -1,28 +1,19 @@
-# 1. hafta: veri çekme ve saklama
+﻿# Günlük çalışan kısım: veri güncelleme, tahmin, panel.
+# GitHub Actions ve Streamlit Community Cloud yalnızca bunu kurar.
+# Notebook'lar, sinir ağı ve testler için: requirements-dev.txt
+
+# veri çekme ve saklama
 pandas>=2.2
 pyarrow>=15          # parquet dosyaları için
 requests>=2.31
 python-dotenv>=1.0   # .env dosyasından şifreleri okur
 tzdata               # Windows'ta saat dilimi veritabanı yok; bu paket sağlıyor
-
-# 2. hafta: keşif analizi
-matplotlib>=3.8
 holidays>=0.60       # Türkiye resmi ve dini bayramları (Ramazan/Kurban her yıl kayar)
-jupyter              # notebook'ları açmak için
-nbconvert            # notebook'u komut satırından çalıştırıp çıktılarıyla kaydetmek için
 
-# 3. hafta: basit modeller
-scikit-learn>=1.4
-
-# 4. hafta: ana model
+# model
+scikit-learn>=1.4    # doğrusal çıta (3. hafta)
 lightgbm>=4.3
 
-# 5. hafta: sinir ağı denemesi
-# Yalnızca işlemci (CPU) sürümü yeterli ve çok daha küçük:
-#   pip install torch --index-url https://download.pytorch.org/whl/cpu
-torch>=2.2
-
-# Testler
-pytest>=8
-
-# Sonraki haftalarda eklenecek: streamlit
+# panel
+streamlit>=1.68
+plotly>=5.20
