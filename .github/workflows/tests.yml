@@ -1,0 +1,33 @@
+# 8. hafta: her gönderimde testleri çalıştırır (CI = sürekli entegrasyon).
+#
+# Neden: Biri (ileride ben) yanlışlıkla sızıntılı bir özellik eklerse ya da
+# günlük tahmin kodunu bozarsa, değişiklik main'e girdiği anda kırmızı olur;
+# panel bozulduktan günler sonra değil. Testler ağa çıkmaz, EPİAŞ şifresi istemez.
+name: Testler
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Paketleri kur
+        # torch'un CPU sürümü (~200 MB); varsayılan sürüm GPU kütüphaneleriyle ~2 GB.
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest
+          pip install -e .
+
+      - name: pytest
+        run: pytest -v
