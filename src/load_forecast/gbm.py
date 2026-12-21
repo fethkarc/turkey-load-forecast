@@ -30,6 +30,12 @@ FEATURES = [
 ]
 RAW_EXTRA = ["lag_48", "lag_168"]  # ham hedefte oranlar yerine MWh değerleri de verilir
 
+# 6. hafta hata analizinden: geçen haftaya göre sıcaklık değişimi. Kayan pencereli
+# testte LightGBM'in hatasını %2,23'ten %2,03'e indirdi. FEATURES (4. hafta) ayrı
+# tutuluyor ki 03 ve 04 notebook'ları aynı sonuçları üretmeye devam etsin.
+TEMP_CHANGE = ["temp_change_168", "heating_change_168", "cooling_change_168"]
+FEATURES_V2 = FEATURES + TEMP_CHANGE
+
 DEFAULT_PARAMS = {
     "objective": "l1",          # mutlak hata: MAPE'ye yakın, aykırı günlere daha az duyarlı
     "learning_rate": 0.03,
@@ -44,12 +50,23 @@ DEFAULT_PARAMS = {
 
 
 class GBMForecaster:
-    def __init__(self, target: str = "ratio", params: dict | None = None, n_estimators: int = 5000):
+    def __init__(self, target: str = "ratio", params: dict | None = None, n_estimators: int = 5000,
+                 halflife_days: float | None = None, features: list[str] | None = None):
+        """halflife_days: Eğitim örneklerine yeniliğe göre ağırlık. Örneğin 365 ise
+        bir yıl önceki bir saat, en yeni saatin yarısı kadar ağırlık alır.
+
+        Neden (6. hafta hata analizi): Kış tüketiminin soğuğa duyarlılığı
+        2021–2022'den 2025–2026'ya iki katına çıktı. Bütün yıllar eşit
+        ağırlıktaysa model soğuğa eski yılların zayıf tepkisini veriyor.
+        Sonuç: Denendi, işe yaramadı (kayan pencerede %2,23 -> %2,26). Seçenek
+        olarak duruyor; varsayılan kapalı.
+        """
         assert target in ("ratio", "raw")
         self.target = target
+        self.halflife_days = halflife_days
         self.params = {**DEFAULT_PARAMS, **(params or {})}
         self.n_estimators = n_estimators
-        self.features = FEATURES + (RAW_EXTRA if target == "raw" else [])
+        self.features = list(features or FEATURES) + (RAW_EXTRA if target == "raw" else [])
         self.model: lgb.Booster | None = None
         self.best_iteration: int | None = None
 
@@ -66,7 +83,11 @@ class GBMForecaster:
         önce gelen 6 ay) en iyi ağaç sayısını seçmemizi sağlar.
         """
         X, y = self._xy(train)
-        dtrain = lgb.Dataset(X, y, categorical_feature=["dow", "month"])
+        weight = None
+        if self.halflife_days:
+            age_days = (X.index.max() - X.index).total_seconds() / 86400
+            weight = 0.5 ** (np.asarray(age_days) / self.halflife_days)
+        dtrain = lgb.Dataset(X, y, weight=weight, categorical_feature=["dow", "month"])
         callbacks = [lgb.log_evaluation(0)]
         valid_sets = []
         if valid is not None:

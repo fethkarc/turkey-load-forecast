@@ -106,6 +106,16 @@ def test_mlp_fits_predicts_and_scales_only_on_train():
     assert ((pred[ok] - test.loc[ok, "y"]).abs() / test.loc[ok, "y"]).mean() < 0.3
 
 
+def test_backtest_train_cutoff_respects_issue_time():
+    from load_forecast.backtest import month_starts, train_cutoff
+
+    ms = pd.Timestamp("2025-03-01", tz=TZ)
+    # 1 Mart'ın tahmini 28 Şubat 10:00'da yapılır; o anda bilinen son tam gün 27 Şubat.
+    assert train_cutoff(ms) == pd.Timestamp("2025-02-27 23:00", tz=TZ)
+    starts = month_starts(pd.Timestamp("2025-01-01", tz=TZ), pd.Timestamp("2025-04-15", tz=TZ))
+    assert [s.month for s in starts] == [1, 2, 3, 4]
+
+
 def test_split_is_chronological_and_disjoint():
     idx = pd.date_range("2024-12-30", "2025-01-02", freq="h", tz=TZ)
     df = pd.DataFrame({"y": 1.0}, index=idx)

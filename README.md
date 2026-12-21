@@ -3,38 +3,53 @@
 Türkiye'nin saatlik elektrik tüketimini bir gün önceden tahmin eden model ve panel.
 Sonuçlar EPİAŞ'ın resmi Yük Tahmin Planı ile karşılaştırılır.
 
-> Proje geliştirme aşamasında (5. hafta: sinir ağı denemesi tamam). README proje
+> Proje geliştirme aşamasında (6. hafta: değerlendirme tamam). README proje
 > ilerledikçe panel bağlantısıyla tamamlanacak.
 
-## Şu ana kadarki sonuçlar
+## Sonuçlar
 
-Test dönemi 01.01.2025 – bugün; tahmin her gün 10:00'da ertesi gün için, yalnızca o anda
-bilinen verilerle (gerçekleşen sıcaklık değil, bir gün önceki hava tahmini) yapılıyor.
-Model test dönemine dokunmadan, 2024'ün ikinci yarısıyla ayarlandı.
+Test dönemi 01.01.2025 – 20.12.2026 (17.207 saat). Tahmin her gün 10:00'da ertesi gün için,
+yalnızca o anda bilinen verilerle (gerçekleşen sıcaklık değil, bir gün önceki hava tahmini)
+yapılıyor. Modeller her ay, o ana kadarki bütün veriyle yeniden eğitiliyor (genişleyen pencere);
+ayarlar test dönemine dokunmadan, 2024'ün ikinci yarısıyla seçildi.
 
 | Model | MAPE | Normal günler | Bayram/arife |
 |---|---|---|---|
 | Naif (geçen haftanın aynı saati) | %5,23 | %4,37 | %22,63 |
-| Doğrusal: takvim + sıcaklık | %8,19 | %8,08 | %10,48 |
-| Doğrusal: + gecikmeli tüketim | %3,68 | %3,43 | %8,60 |
-| LightGBM (ham hedef) | %2,85 | %2,76 | %4,57 |
-| LightGBM (oran hedefi) | %2,31 | %2,22 | %4,22 |
-| MLP sinir ağı (3 tohum ortalaması) | %2,25 | %2,16 | %3,96 |
-| **LightGBM + MLP ortalaması** | **%2,21** | **%2,13** | **%3,82** |
+| Doğrusal: takvim + sıcaklık + gecikmeli tüketim | %3,49 | %3,23 | %8,68 |
+| MLP sinir ağı (PyTorch, 3 tohum ortalaması) | %2,19 | %2,09 | %4,19 |
+| **LightGBM** (oran hedefi + sıcaklık değişimi) | **%2,03** | **%1,91** | **%4,45** |
+| LightGBM + MLP ortalaması | %1,98 | %1,89 | %3,93 |
 | EPİAŞ resmi tahmini | %2,76 | %2,66 | %4,81 |
 
-LightGBM'e mutlak tüketim yerine "son 14 günün seviyesine oranı" tahmin ettirmek, artan
-tüketim eğilimindeki ağaç modeli sorununu çözüyor ve hatayı %2,85'ten %2,31'e indiriyor.
-Model 24 test ayının 19'unda EPİAŞ'ın yayımladığı tahminden düşük hatalı; ancak 2024 sonundan
-beri hiç yeniden eğitilmediği için son aylarda EPİAŞ önde.
+**LightGBM, EPİAŞ'ın yayımladığı tahminden %26 daha düşük hatalı.** Günlük hata farkının %95
+güven aralığı (haftalık blok bootstrap) −0,93 ile −0,53 puan arasında; 24 ayın 22'sinde ve
+günlerin %69'unda EPİAŞ'tan iyi. Panelde LightGBM kullanılıyor: MLP ile ortalama yalnızca
+0,05 puan kazandırıyor ama PyTorch bağımlılığı ve uzun eğitim getiriyor.
 
-Aynı özelliklerle eğitilen küçük bir sinir ağı (PyTorch MLP) LightGBM'le başa baş; tek tek
-tohumlar arasındaki fark (%2,24–2,34) iki model arasındaki farktan büyük. İki modelin ortalaması
-en düşük hatayı veriyor.
+Yolda öğrenilenler:
+
+- **Oran hedefi:** Mutlak tüketim yerine "son 14 günün seviyesine oranı" tahmin etmek, ağaç
+  modelinin artan tüketim eğilimini izleyememe sorununu çözdü (%2,85 → %2,31, tek seferlik eğitim).
+- **Aylık yeniden eğitim:** Bütün modellerde hatayı düşürdü (LightGBM %2,31 → %2,23).
+- **Sıcaklık değişimi:** Hata analizinde model, hava değiştiğinde geçen haftanın tüketimine fazla
+  yaslanıyordu. Geçen haftaya göre sıcaklık değişimini eklemek hatayı %2,23'ten %2,03'e indirdi;
+  kazanç en çok yaz sıcak dalgalarında.
+- **Kış tüketiminin soğuğa duyarlılığı** 2023–2024 kışından beri yaklaşık iki katına çıktı (1 °C
+  soğuma başına ~%0,5'ten ~%1'e). Ani soğuk dalgalarında (ör. Aralık 2026) EPİAŞ hâlâ belirgin
+  biçimde daha iyi; 2026'nın son çeyreğinde EPİAŞ önde (%1,85'e karşı %2,07); dini bayramlar ve yılbaşı da en zor günler.
+- **Denenip işe yaramayan:** yeni verilere daha fazla ağırlık vermek (%2,23 → %2,26).
+
+Not: Sıcaklık değişimi fikri test dönemindeki hata analizinden çıktı (ayarı doğrulama döneminde
+seçilse de), bu yüzden test sonucu biraz iyimser olabilir. EPİAŞ tahmininin yayın saati ve
+hedeflediği tüketim tanımı doğrulanmadı.
 
 Ayrıntılar: [`02_basit_modeller.ipynb`](notebooks/02_basit_modeller.ipynb),
 [`03_lightgbm.ipynb`](notebooks/03_lightgbm.ipynb),
-[`04_sinir_agi.ipynb`](notebooks/04_sinir_agi.ipynb)
+[`04_sinir_agi.ipynb`](notebooks/04_sinir_agi.ipynb),
+[`05_degerlendirme.ipynb`](notebooks/05_degerlendirme.ipynb)
+
+![Çeyreklere göre hata](reports/figures/26_son_model_ceyrek.png)
 
 ## Keşif analizinden öne çıkanlar
 
@@ -78,6 +93,14 @@ python -m load_forecast.update --skip-epias  # yalnızca hava durumu
 İlk çalıştırma 2021'den bugüne her şeyi indirir; sonrakiler yalnızca yeni saatleri ekler.
 Sonuç: `data/processed/hourly.parquet`.
 
+## Geriye dönük test
+
+```bash
+python -m load_forecast.backtest   # her ay yeniden eğitim, ~45 dk -> data/processed/backtest.parquet
+```
+
+`05_degerlendirme.ipynb` bu dosyayı okur.
+
 ## Testler
 
 ```bash
@@ -87,7 +110,7 @@ pytest
 ## Proje yapısı
 
 ```
-src/load_forecast/   veri çekme ve (ilerleyen haftalarda) modeller
+src/load_forecast/   veri çekme, özellikler, modeller, geriye dönük test
 notebooks/           keşif analizi ve deneyler
 tests/               pytest testleri
 data/                indirilen veri (repoda yok, script ile üretilir)

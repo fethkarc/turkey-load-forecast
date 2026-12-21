@@ -63,6 +63,13 @@ def build_features(hourly: pd.DataFrame) -> pd.DataFrame:
     daily_temp = temp_fc.groupby(days).transform("mean")
     df["heating_deg"] = np.clip(HEATING_BASE_C - daily_temp, 0, None)
     df["cooling_deg"] = np.clip(daily_temp - COOLING_BASE_C, 0, None)
+    # Geçen haftaya göre değişim (6. hafta hata analizi): Model lag_168'den
+    # geçen haftanın tüketimini biliyor ama o günkü havayı bilmiyordu; "bu hafta
+    # 8 derece daha soğuk" diyemiyordu. Geçen haftanın değeri de bir gün önceki
+    # tahminden alınıyor, tahmin anında zaten saklanmış durumda.
+    df["temp_change_168"] = daily_temp - daily_temp.shift(168)
+    df["heating_change_168"] = df["heating_deg"] - df["heating_deg"].shift(168)
+    df["cooling_change_168"] = df["cooling_deg"] - df["cooling_deg"].shift(168)
 
     # --- Gecikmeli tüketim (yalnızca tahmin anında bilinenler) ---
     # shift saat sayısıyla çalışır; saatlerin kesintisiz olduğunu keşif
