@@ -66,3 +66,17 @@ def test_parse_items_date_and_separate_hour():
     ]
     s = parse_items(items, ["lep"], "epias_forecast")
     assert list(s.index.hour) == [0, 1]
+
+
+def test_drop_unsettled_keeps_only_hours_older_than_three():
+    from datetime import datetime
+
+    import pandas as pd
+
+    from load_forecast.config import TZ
+    from load_forecast.update import drop_unsettled
+
+    idx = pd.date_range("2026-12-21 08:00", "2026-12-21 13:00", freq="h", tz=TZ)
+    df = pd.DataFrame({"consumption": 1.0}, index=idx)
+    out = drop_unsettled(df, datetime(2026, 12, 21, 14, 25, tzinfo=TZ))
+    assert out.index.max() == pd.Timestamp("2026-12-21 10:00", tz=TZ)

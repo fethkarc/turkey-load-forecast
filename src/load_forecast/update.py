@@ -71,7 +71,24 @@ def update_weather(today: date) -> None:
     _save("weather_forecast", _merge(existing, fetch_temperature_forecasts(start, today + timedelta(days=1))))
 
 
-def update_epias(today: date) -> None:
+CONSUMPTION_SETTLE_HOURS = 3
+
+
+def drop_unsettled(consumption: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """Son saatlerin tüketimini atar.
+
+    Neden (7. hafta, canlıda görüldü): EPİAŞ gerçek zamanlı tüketimin son
+    saatlerini önce eksik yayımlayıp sonra düzeltiyor. Örneğin 21.12.2026
+    13:00, 14:25'te 16,8 GW görünüyordu (gerçeği ~45 GW); bir önceki saat de
+    ~%1 düşüktü. Bu saatler hem paneli hem modelin eğitimini bozar. Son 3 saati
+    atıyoruz; sonraki güncelleme son 2 günü yeniden çektiği için kesinleşince
+    eklenirler. Tahmini etkilemez: yarın için en yeni tüketim girdisi dünkü.
+    """
+    cutoff = pd.Timestamp(now).tz_convert(TZ).floor("h") - pd.Timedelta(hours=CONSUMPTION_SETTLE_HOURS)
+    return consumption[consumption.index < cutoff]
+
+
+def update_epias(today: date, now: datetime) -> None:
     client = EpiasClient()
     # Resmi tahmin bir gün önceden yayımlandığı için yarını da isteriz.
     ends = {"consumption": today, "epias_forecast": today + timedelta(days=1)}
@@ -80,7 +97,10 @@ def update_epias(today: date) -> None:
         start = _resume_from(existing, lookback_days=2)
         print(f"EPİAŞ {series}: {start} -> {end}")
         new = client.fetch(series, start, end).to_frame()
-        _save(series, _merge(existing, new))
+        merged = _merge(existing, new)
+        if series == "consumption":
+            merged = drop_unsettled(merged, now)
+        _save(series, merged)
 
 
 def build_processed() -> pd.DataFrame:
@@ -102,11 +122,12 @@ def main() -> None:
     args = parser.parse_args()
 
     load_dotenv(ROOT / ".env")
-    today = datetime.now(TZ).date()
+    now = datetime.now(TZ)
+    today = now.date()
 
     update_weather(today)
     if not args.skip_epias:
-        update_epias(today)
+        update_epias(today, now)
 
     hourly = build_processed()
     print(f"\nHazır: data/processed/hourly.parquet  ({len(hourly):,} saat, "
