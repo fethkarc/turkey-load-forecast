@@ -9,6 +9,9 @@ data/processed/*
 # Canlı tahminler: GitHub'da `data` dalında saklanıyor (bkz. .github/workflows/daily.yml)
 data/live/
 
+# Blog, CV ve LinkedIn taslakları (yayımlanacak yerleri ayrı)
+yazilar/
+
 # Python
 __pycache__/
 *.py[cod]

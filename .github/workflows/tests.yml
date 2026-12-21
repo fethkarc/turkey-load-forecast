@@ -15,9 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -26,7 +26,7 @@ jobs:
         # torch'un CPU sürümü (~200 MB); varsayılan sürüm GPU kütüphaneleriyle ~2 GB.
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt pytest
+          pip install -r requirements.txt pytest pytest-github-actions-annotate-failures
           pip install -e .
 
       - name: pytest
