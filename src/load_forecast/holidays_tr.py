@@ -26,7 +26,12 @@ def holiday_table(start_year: int, end_year: int) -> pd.DataFrame:
     years = range(start_year, end_year + 1)
     rows = []
     for kind, category in (("holiday", "public"), ("half_day", "half_day")):
-        for day, name in holidays.country_holidays("TR", years=years, categories=category).items():
+        # language="tr" şart (8. hafta, CI'da yakalandı): Dil verilmezse kütüphane
+        # adları bilgisayarın dil ayarına göre veriyor. GitHub'ın İngilizce
+        # sunucusunda "Ramazan Bayramı" yerine İngilizce ad geliyor ve dini
+        # bayramlar tanınmıyordu.
+        for day, name in holidays.country_holidays("TR", years=years, categories=category,
+                                                   language="tr").items():
             rows.append({
                 "date": pd.Timestamp(day),
                 "name": name,
