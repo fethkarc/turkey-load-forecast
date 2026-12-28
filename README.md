@@ -130,7 +130,7 @@ pytest                             # testler
 
 ## Otomasyon
 
-- [`daily.yml`](.github/workflows/daily.yml): Her gün 10:00 ve 18:00'de (Türkiye saati) veriyi
+- [`daily.yml`](.github/workflows/daily.yml): Her gün 10:17 ve 18:17'de (Türkiye saati) veriyi
   günceller, yarını tahmin eder ve sonucu repodaki `data` dalına yazar; panel oradan okur. Her gün için
   yapılan **ilk tahmin saklanır ve sonradan değiştirilmez**; `issued_at` tahminin yapıldığı anı kaydeder.
 - [`tests.yml`](.github/workflows/tests.yml): Her gönderimde testleri çalıştırır (sızıntı testi,

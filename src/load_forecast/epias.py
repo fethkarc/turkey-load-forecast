@@ -19,6 +19,7 @@ import requests
 
 from .config import TZ
 from .dates import month_chunks
+from .http import send
 
 AUTH_URL = "https://giris.epias.com.tr/cas/v1/tickets"
 BASE_URL = "https://seffaflik.epias.com.tr/electricity-service/v1/consumption/data"
@@ -52,7 +53,9 @@ class EpiasClient:
     def _get_ticket(self) -> str:
         if self._ticket and time.monotonic() - self._ticket_at < TICKET_LIFETIME_S:
             return self._ticket
-        resp = self.session.post(
+        resp = send(
+            self.session,
+            "post",
             AUTH_URL,
             data={"username": self.username, "password": self.password},
             headers={"Accept": "text/plain"},
@@ -65,28 +68,17 @@ class EpiasClient:
         self._ticket_at = time.monotonic()
         return self._ticket
 
-    def _post_with_retry(self, url: str, body: dict, attempts: int = 6) -> requests.Response:
-        """İstek sınırına (429) ya da geçici sunucu hatasına takılınca bekleyip yeniden dener.
-
-        Neden: EPİAŞ kısa sürede çok istek gelince 429 "Too Many Requests"
-        döndürüyor. Bekleme süresi her denemede ikiye katlanır (5, 10, 20 sn...);
-        buna "üstel geri çekilme" (exponential backoff) denir.
-        """
-        for attempt in range(attempts):
-            resp = self.session.post(
-                url,
-                json=body,
-                headers={"TGT": self._get_ticket(), "Accept": "application/json"},
-                timeout=60,
-            )
-            if resp.status_code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
-                resp.raise_for_status()
-                return resp
-            retry_after = resp.headers.get("Retry-After", "")
-            wait = int(retry_after) if retry_after.isdigit() else 5 * 2**attempt
-            print(f"  sunucu {resp.status_code} döndü, {wait} sn bekleniyor...")
-            time.sleep(wait)
-        raise AssertionError("ulaşılamaz")
+    def _post(self, url: str, body: dict) -> requests.Response:
+        resp = send(
+            self.session,
+            "post",
+            url,
+            json=body,
+            headers={"TGT": self._get_ticket(), "Accept": "application/json"},
+            timeout=60,
+        )
+        resp.raise_for_status()
+        return resp
 
     def fetch(self, series: str, start: date, end: date) -> pd.Series:
         """[start, end] günleri için saatlik seri. Aralık aylara bölünüp çekilir."""
@@ -97,7 +89,7 @@ class EpiasClient:
                 "startDate": f"{chunk_start.isoformat()}T00:00:00+03:00",
                 "endDate": f"{chunk_end.isoformat()}T23:00:00+03:00",
             }
-            resp = self._post_with_retry(f"{BASE_URL}/{path}", body)
+            resp = self._post(f"{BASE_URL}/{path}", body)
             parts.append(parse_items(resp.json().get("items", []), fields, series))
             print(f"  {series}: {chunk_start:%Y-%m} alındı ({len(parts[-1])} saat)")
             time.sleep(1.0)  # sunucuya nazik davran: istek sınırı var

@@ -15,6 +15,7 @@ import requests
 
 from .config import CITIES, TZ, TZ_NAME
 from .dates import year_chunks
+from .http import send
 
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
@@ -33,7 +34,9 @@ def fetch_temperatures(
     for city, (lat, lon) in CITIES.items():
         parts = []
         for chunk_start, chunk_end in year_chunks(start, end):
-            resp = session.get(
+            resp = send(
+                session,
+                "get",
                 ARCHIVE_URL,
                 params={
                     "latitude": lat,
@@ -75,7 +78,9 @@ def fetch_temperature_forecasts(
     for city, (lat, lon) in CITIES.items():
         parts = []
         for chunk_start, chunk_end in year_chunks(start, end):
-            resp = session.get(
+            resp = send(
+                session,
+                "get",
                 PREVIOUS_RUNS_URL,
                 params={
                     "latitude": lat,

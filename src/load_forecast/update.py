@@ -15,6 +15,7 @@ Neden parquet, CSV değil: sütun tiplerini ve saat dilimini korur, 5-10 kat
 küçüktür ve çok daha hızlı okunur.
 """
 import argparse
+import os
 from datetime import date, datetime, timedelta
 
 import pandas as pd
@@ -137,4 +138,11 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        # Neden: GitHub'da kayıtları görmek giriş ister; bu satır sebebi
+        # çalışmanın özet sayfasına da yazar.
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error::{type(error).__name__}: {str(error).splitlines()[0] if str(error) else ''}")
+        raise
